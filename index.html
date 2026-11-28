@@ -306,7 +306,8 @@
     /* Small "Photobook Frame by Storitellah" credit preview on the spread */
     .spread-credit {
       position: absolute;
-      pointer-events: none;
+      pointer-events: auto;
+      cursor: text;
       white-space: nowrap;
       font-family: 'Inter', sans-serif;
       letter-spacing: 0.04em;
@@ -370,7 +371,7 @@
         <input
           id="book-title-input"
           type="text"
-          value="Luna &amp; Lara — 2026"
+          value="Our Year in Photos"
           aria-label="Photobook title"
           class="bg-transparent font-serif-editorial text-sm font-medium text-zinc-100 border-b border-transparent hover:border-zinc-600 focus:border-amber-500 focus:outline-none w-36 sm:w-44 truncate"
         />
@@ -757,10 +758,17 @@
               <label class="flex items-center justify-between gap-2 text-[11px] text-zinc-200 cursor-pointer p-2 rounded bg-[#141416] border border-[#2C2C33]">
                 <div>
                   <div class="font-medium">Credit on exports</div>
-                  <div class="text-[10px] text-zinc-500">Adds a small “Photobook Frame by Storitellah · storitellah.com” line to PNGs, PDFs and edited photos</div>
+                  <div class="text-[10px] text-zinc-500">Adds a small credit line to PNGs, PDFs and edited photos. Click it on the spread to edit.</div>
                 </div>
                 <input id="toggle-credit" type="checkbox" checked class="accent-amber-500 w-3.5 h-3.5 shrink-0" />
               </label>
+              <div>
+                <div class="flex items-center justify-between mb-0.5">
+                  <label for="input-credit-text" class="text-[10px] text-zinc-400">Credit text</label>
+                  <button id="btn-credit-reset" class="text-[10px] text-amber-400 hover:underline">Reset</button>
+                </div>
+                <input id="input-credit-text" type="text" class="w-full px-2 py-1 rounded bg-[#141416] border border-[#36363F] text-zinc-100 text-[11px] focus:outline-none focus:border-amber-500" />
+              </div>
             </div>
           </div>
 
@@ -1333,7 +1341,7 @@
     ];
 
     const state = {
-      bookTitle: 'Luna & Lara — 2026',
+      bookTitle: 'Our Year in Photos',
       paper: 'ivory',
       bookSizeId: '8x6',
       customSize: { w: 9, h: 7, unit: 'in' },
@@ -1365,6 +1373,7 @@
       activePhotoId: null,  // photo currently inspected in Snapseed / EXIF
       compareOriginal: false,
       showCredit: true,     // "Photobook Frame by Storitellah" line on exports
+      creditText: 'Photobook Frame by Storitellah · storitellah.com', // editable
       userChanges: false,   // set once the user adds their own photos (for the leave-page warning)
       imageCache: new Map(),
       renderedCache: new Map() // one entry per photo + size: { key, url }
@@ -1821,7 +1830,7 @@
 
       // BACK COVER (Left half: x 0% -> 47.5%)
       if (backTpl === 'colophon') {
-        items.push(tplText('back-kicker', 'LUNA & LARA ARCHIVE', 8, 42, 31, { font: 'sans', size: 11, color: muted, tracking: 3, align: 'center' }));
+        items.push(tplText('back-kicker', 'A COLLECTION OF MOMENTS', 8, 42, 31, { font: 'sans', size: 11, color: muted, tracking: 3, align: 'center' }));
         items.push(tplText('back-line', 'Printed & Bound · 2026', 8, 50, 31, { font: 'serif', size: 14, color: ink, italic: true, align: 'center' }));
       } else if (backTpl === 'keepsake' && pBack) {
         items.push(tplPhoto('back', pBack, 13, 24, 21, 44, 2));
@@ -1888,7 +1897,7 @@
         ph(3, 53 + m * 0.3, 52, w, 40, 5);
       } else if (templateId === 'story-photo') {
         items.push(tplText('story-heading', 'Chapter Notes', m + 3, 24, 38, { font: 'serif', size: 24, color: ink, bold: true, align: 'left' }));
-        items.push(tplText('story-body', 'Double-click this text, or edit it in the Arrange tab, to write a memory, date, or dedication for this spread.', m + 3, 38, 36, { font: 'serif', size: 13, color: muted, italic: true, align: 'left' }));
+        items.push(tplText('story-body', 'Double-click to write a memory, date, or dedication for this spread.', m + 3, 38, 36, { font: 'serif', size: 13, color: muted, italic: true, align: 'left' }));
         ph(0, 53 + m * 0.4, 8, 47 - m * 1.4, 84, 2);
       }
       return items;
@@ -2562,7 +2571,7 @@
         surface.appendChild(el);
       }
 
-      if (state.showCredit) {
+      if (state.showCredit && state.creditText.trim()) {
         const c = getCreditPlacement(spread, w, h);
         const el = document.createElement('div');
         el.className = 'spread-credit';
@@ -2572,7 +2581,9 @@
         el.style.color = c.color;
         el.style.opacity = '0.8';
         el.style.transform = c.align === 'center' ? 'translate(-50%, -50%)' : 'translate(-100%, -50%)';
-        el.textContent = CREDIT_TEXT;
+        el.textContent = state.creditText;
+        el.dataset.credit = '1';
+        el.title = 'Click to edit this line (Templates → Export)';
         surface.appendChild(el);
       }
 
@@ -2613,6 +2624,54 @@
         hud.classList.add('hidden');
         hud.classList.remove('flex');
       }
+    }
+
+    // Edit a text box right on the spread (double-click). Changes go into the item as you type;
+    // Enter adds a line, Esc or clicking elsewhere finishes.
+    function startInlineTextEdit(el, item) {
+      let mode = 'plaintext-only';
+      el.contentEditable = mode;
+      if (el.contentEditable !== mode) { mode = 'true'; el.contentEditable = mode; } // older Firefox
+      el.style.cursor = 'text';
+      el.style.outlineStyle = 'dashed';
+      el.querySelectorAll('.resize-handle').forEach(h => h.remove());
+      el.style.userSelect = 'text';
+      el.style.webkitUserSelect = 'text';
+      el.focus();
+      // Select all of it, after the browser has finished its own double-click selection.
+      const selectAll = () => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      };
+      selectAll();
+      el.addEventListener('mouseup', () => setTimeout(selectAll, 0), { once: true });
+      setTimeout(selectAll, 60);
+      const ta = document.getElementById('input-text-content');
+      const onInput = () => {
+        item.text = el.innerText.replace(/\n$/, '');
+        ta.value = item.text;
+        if (item.role === 'title') {
+          state.bookTitle = item.text;
+          document.getElementById('book-title-input').value = item.text;
+        }
+      };
+      const onKey = (ev) => {
+        if (ev.key === 'Escape') { ev.preventDefault(); el.blur(); }
+        ev.stopPropagation(); // keep Delete/Backspace/arrows/Space inside the text
+      };
+      const finish = () => {
+        el.removeEventListener('input', onInput);
+        el.removeEventListener('keydown', onKey);
+        el.contentEditable = 'false';
+        renderActiveSpread();
+        renderTimeline();
+      };
+      el.addEventListener('input', onInput);
+      el.addEventListener('keydown', onKey);
+      el.addEventListener('blur', finish, { once: true });
     }
 
     // Move the selection outline to another item without re-rendering every photo.
@@ -2720,6 +2779,8 @@
         document.getElementById('btn-text-italic').classList.toggle('is-on', Boolean(sel.italic));
       }
       document.getElementById('toggle-credit').checked = state.showCredit;
+      const ci = document.getElementById('input-credit-text');
+      if (document.activeElement !== ci) ci.value = state.creditText;
 
       // --- TAB 3 & 4: SNAPSEED & EXIF/DATES ---
       const activePhoto = getPhotoById(state.activePhotoId) || state.photos[0];
@@ -2934,7 +2995,7 @@
       if ('letterSpacing' in ctx) ctx.letterSpacing = (c.size * 0.04) + 'px';
       ctx.textBaseline = 'middle';
       ctx.textAlign = c.align === 'center' ? 'center' : 'right';
-      ctx.fillText(CREDIT_TEXT, c.x, c.y);
+      ctx.fillText(state.creditText, c.x, c.y);
       ctx.restore();
     }
 
@@ -3001,7 +3062,7 @@
           drawTextItem(ctx, item, rx, ry, rw, W, theme);
         }
       }
-      if (state.showCredit) drawCredit(ctx, spread, W, H);
+      if (state.showCredit && state.creditText.trim()) drawCredit(ctx, spread, W, H);
       return canvas;
     }
 
@@ -3115,6 +3176,18 @@
           return;
         }
 
+        // The credit line: open its editor in Templates → Export.
+        if (e.target.closest('.spread-credit')) {
+          state.selectedItemId = null;
+          updateSelectionOutline();
+          state.inspectorTab = 'templates';
+          renderInspector();
+          const ci = document.getElementById('input-credit-text');
+          ci.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          setTimeout(() => { ci.focus(); ci.select(); }, 0);
+          return;
+        }
+
         // Resize handle?
         const resizeTarget = e.target.closest('[data-resize-item]');
         if (resizeTarget) {
@@ -3133,6 +3206,9 @@
           return;
         }
 
+        // Typing inside a text box that's being edited in place: let the caret work.
+        if (e.target.closest('.spread-item[contenteditable="true"], .spread-item[contenteditable="plaintext-only"]')) return;
+
         // Click on a spread item?
         const itemEl = e.target.closest('.spread-item');
         if (itemEl) {
@@ -3150,12 +3226,11 @@
               state.inspectorTab = item.type === 'text' ? 'arrange' : 'snapseed';
               renderInspector();
               updateSelectionOutline();
-              if (item.type === 'text') {
-                const ta = document.getElementById('input-text-content');
-                setTimeout(() => { ta.focus(); ta.select(); }, 0);
-              }
+              if (item.type === 'text') startInlineTextEdit(itemEl, item);
               return;
             }
+            // Any text box is editable: one click shows its controls in Arrange.
+            if (item.type === 'text') state.inspectorTab = 'arrange';
             dragCtx = {
               mode: 'move-item', item, rect,
               startX: e.clientX, startY: e.clientY,
@@ -3778,7 +3853,16 @@
 
       // Arrange Text Controls
       document.getElementById('input-text-content').addEventListener('input', (e) => {
-        const it = getSelectedItem(); if (it && it.type === 'text') { it.text = e.target.value; renderActiveSpread(); }
+        const it = getSelectedItem(); if (it && it.type === 'text') {
+          it.text = e.target.value;
+          // The cover title is the book title: keep the header box in step, so a template
+          // switch doesn't bring back the old title.
+          if (it.role === 'title') {
+            state.bookTitle = it.text;
+            document.getElementById('book-title-input').value = it.text;
+          }
+          renderActiveSpread();
+        }
       });
       document.getElementById('select-text-font').addEventListener('change', (e) => {
         const it = getSelectedItem(); if (it && it.type === 'text') { it.font = e.target.value; renderActiveSpread(); }
@@ -3852,7 +3936,7 @@
         await fontsReady();
         const off = document.createElement('canvas');
         drawPhotoToCanvas(off, img, p, { maxDim: 4000 });
-        if (state.showCredit) {
+        if (state.showCredit && state.creditText.trim()) {
           // Tiny credit in the corner opposite the date stamp.
           const ctx = off.getContext('2d');
           const fs = Math.max(9, Math.round(Math.min(off.width, off.height) * 0.016));
@@ -3865,7 +3949,7 @@
           ctx.shadowColor = 'rgba(0,0,0,0.55)';
           ctx.shadowBlur = fs * 0.4;
           ctx.fillStyle = 'rgba(255,255,255,0.72)';
-          ctx.fillText(CREDIT_TEXT, left ? pad : off.width - pad, off.height - pad);
+          ctx.fillText(state.creditText, left ? pad : off.width - pad, off.height - pad);
           ctx.restore();
         }
         try {
@@ -4015,6 +4099,17 @@
         state.showCredit = e.target.checked;
         renderActiveSpread();
       });
+      document.getElementById('input-credit-text').addEventListener('input', (e) => {
+        state.creditText = e.target.value;
+        if (e.target.value.trim() && !state.showCredit) { state.showCredit = true; document.getElementById('toggle-credit').checked = true; }
+        renderActiveSpread();
+      });
+      document.getElementById('btn-credit-reset').addEventListener('click', () => {
+        state.creditText = CREDIT_TEXT;
+        state.showCredit = true;
+        renderInspector();
+        renderActiveSpread();
+      });
 
       // Rulers were measured mid-zoom-animation and ended up slightly off; redraw once it settles.
       document.getElementById('spread-transform-layer').addEventListener('transitionend', () => drawDeskRulers());
@@ -4134,6 +4229,21 @@ The user's messages are verbatim. Claude's replies are condensed, and behind-the
 ### Claude
 
 Creating repositories isn't possible from the session, so the user created an empty `storitellah/PhotobookFrame`. Claude moved the tool into it with the app at the root (`index.html`), so GitHub Pages serves it at `storitellah.github.io/PhotobookFrame/`. The README links point there, and `scripts/embed_chat.py` refreshes the embedded copy of this chat. A `.nojekyll` file makes Pages serve the files as they are.
+
+---
+
+## 3 · Generic sample text, everything editable
+
+> **User:** For the preview, remove Luna and Lara texts and put something generic and also make all texts editable, including the back cover text that says Photobook Frame by Storitellah
+
+### Claude
+
+- **Generic sample text.** The sample book is now called "Our Year in Photos", and the back-cover line reads "A COLLECTION OF MOMENTS". Nothing mentions Luna & Lara any more, and the README screenshots were retaken to match.
+- **Edit text on the page.** Clicking any text box opens its controls in **Arrange**. Double-clicking lets you type straight onto the spread: Enter adds a line, and Esc or a click elsewhere finishes.
+- **Title stays in sync.** Editing the cover title on the spread also updates the book title in the header, so switching cover templates no longer brings the old title back.
+- **Editable credit line.** The "Photobook Frame by Storitellah · storitellah.com" line on the back cover can now be edited. Clicking it opens a **Credit text** field under *Templates → Export* with a **Reset** button. Whatever you type there is used on the stage, in PNG and PDF exports and on edited photos. It stays on by default and can still be switched off.
+
+The earlier regression scripts (render race, template merges, export, print, uploads) still pass, alongside new checks for inline editing, title sync and credit editing.
 </script>
 <!-- BUILD-CHAT:END -->
 </body>

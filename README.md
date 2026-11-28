@@ -48,7 +48,7 @@
     </td>
     <td valign="top">
       <h3>🔤 Typography</h3>
-      Fourteen built-in fonts (editorial serifs, clean sans, handwritten, mono). Load any Google Font by name or upload your own TTF, OTF or WOFF file.
+      Every text is editable, right on the page. Fourteen built-in fonts (editorial serifs, clean sans, handwritten, mono), or load any Google Font by name or upload your own TTF, OTF or WOFF file.
     </td>
   </tr>
   <tr>
@@ -85,7 +85,7 @@
   <img src="docs/export-spread.jpg" alt="Exported inside spread: a lake at sunset on the left page, a picnic and a giraffe on the right" width="100%">
 </p>
 
-<sub>Each export carries a small "Photobook Frame by Storitellah · storitellah.com" line. Turn it off under <b>Templates → Export → Credit on exports</b>.</sub>
+<sub>Each export carries a small "Photobook Frame by Storitellah · storitellah.com" line. Click it on the spread to change the wording, or turn it off under <b>Templates → Export → Credit on exports</b>.</sub>
 
 ## Use it
 
@@ -96,7 +96,7 @@
 1. **Upload** photos, or drop them anywhere on the window. Use **Clear** to remove the samples.
 2. Pick a cover template, then click **Auto-Build** or add spreads from the timeline.
 3. Click a photo in the library to add it to the open spread. If a photo on the spread is selected, the click replaces it instead.
-4. Drag items to move them and use the corner handle to resize. Double-click text to edit it, or double-click a photo to open its Looks.
+4. Drag items to move them and use the corner handle to resize. Every text on the spread is editable: click it for font, size and colour in **Arrange**, or double-click to type straight onto the page. Double-click a photo to open its Looks.
 5. Click **PNG** for the open spread, or **PDF** for the whole book. In the print dialog choose *Save as PDF*, with margins set to *None* and scale at *100%*.
 
 ### Keyboard

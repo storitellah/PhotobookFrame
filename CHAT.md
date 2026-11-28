@@ -55,3 +55,19 @@ The user's messages are verbatim. Claude's replies are condensed, and behind-the
 ### Claude
 
 Creating repositories isn't possible from the session, so the user created an empty `storitellah/PhotobookFrame`. Claude moved the tool into it with the app at the root (`index.html`), so GitHub Pages serves it at `storitellah.github.io/PhotobookFrame/`. The README links point there, and `scripts/embed_chat.py` refreshes the embedded copy of this chat. A `.nojekyll` file makes Pages serve the files as they are.
+
+---
+
+## 3 · Generic sample text, everything editable
+
+> **User:** For the preview, remove Luna and Lara texts and put something generic and also make all texts editable, including the back cover text that says Photobook Frame by Storitellah
+
+### Claude
+
+- **Generic sample text.** The sample book is now called "Our Year in Photos", and the back-cover line reads "A COLLECTION OF MOMENTS". Nothing mentions Luna & Lara any more, and the README screenshots were retaken to match.
+- **Edit text on the page.** Clicking any text box opens its controls in **Arrange**. Double-clicking lets you type straight onto the spread: Enter adds a line, and Esc or a click elsewhere finishes.
+- **Title stays in sync.** Editing the cover title on the spread also updates the book title in the header, so switching cover templates no longer brings the old title back.
+- **Editable credit line.** The "Photobook Frame by Storitellah · storitellah.com" line on the back cover can now be edited. Clicking it opens a **Credit text** field under *Templates → Export* with a **Reset** button. Whatever you type there is used on the stage, in PNG and PDF exports and on edited photos. It stays on by default and can still be switched off.
+
+The earlier regression scripts (render race, template merges, export, print, uploads) still pass, alongside new checks for inline editing, title sync and credit editing.
+
